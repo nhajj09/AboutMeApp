@@ -1,7 +1,8 @@
 // @ts-nocheck
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
+  Clipboard,
   Dimensions,
   Image,
   Linking,
@@ -35,7 +36,15 @@ const SectionCard = ({ title = "", children = null }) => (
 export default function AboutMeScreen() {
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(30)).current;
+  const scrollRef = useRef(null);
+  const fabAnim = useRef(new Animated.Value(0)).current;
 
+  const [copied, setCopied] = useState(false);
+  const [showFab, setShowFab] = useState(false);
+
+  const EMAIL = "mejor.johnaldrich111@gmail.com";
+
+  // ── Entrance animation ──
   useEffect(() => {
     Animated.parallel([
       Animated.timing(fadeAnim, {
@@ -51,6 +60,33 @@ export default function AboutMeScreen() {
     ]).start();
   }, []);
 
+  // ── FAB fade in/out ──
+  useEffect(() => {
+    Animated.timing(fabAnim, {
+      toValue: showFab ? 1 : 0,
+      duration: 250,
+      useNativeDriver: true,
+    }).start();
+  }, [showFab]);
+
+  // ── Show FAB only after scrolling down ──
+  const handleScroll = (event) => {
+    const y = event.nativeEvent.contentOffset.y;
+    setShowFab(y > 150);
+  };
+
+  // ── Scroll back to top ──
+  const scrollToTop = () => {
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  };
+
+  // ── Copy email to clipboard ──
+  const handleCopyEmail = () => {
+    Clipboard.setString(EMAIL);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  };
+
   return (
     <View style={styles.root}>
       <StatusBar barStyle="light-content" backgroundColor="#0a0a0a" />
@@ -62,20 +98,23 @@ export default function AboutMeScreen() {
       </View>
 
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
       >
         <Animated.View
           style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}
         >
           {/* ── Profile Block ── */}
           <View style={styles.profileBlock}>
-            {/* 
-              Replace the source below with your own image:
-                require('./assets/profile.jpg')   ← local file
-                { uri: 'https://your-image-url' } ← remote URL
-            */}
             <View style={styles.avatarWrapper}>
+              {/*
+                Replace source with your own image:
+                  require('../../assets/images/me.png')  <- local file
+                  { uri: 'https://your-image-url' }      <- remote URL
+              */}
               <Image
                 source={require("../../assets/images/me.png")}
                 style={styles.avatar}
@@ -86,7 +125,37 @@ export default function AboutMeScreen() {
             <Text style={styles.profileSubtitle}>
               Information Technology Student
             </Text>
+            <View style={styles.badgeRow}>
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>3rd Year</Text>
+              </View>
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>BSIT</Text>
+              </View>
+            </View>
           </View>
+
+          {/* ── Program Description ── */}
+          <SectionCard title="Program Description">
+            <Text style={styles.bodyText}>
+              This app is basically a mobile version of me, a simple About Me
+              page I built using React Native and Expo Go. I wanted to create
+              something that felt personal but still looked clean and
+              professional, so I went with a dark minimalist design that I
+              personally think looks really good on mobile.
+              {"\n\n"}
+              The app includes everything someone would want to know about me, a
+              short background about myself, my interests, the skills I've
+              picked up, where I'm currently studying, and how to reach me. I
+              also added a smooth fade-in animation on load just to give it a
+              little life rather than having everything just appear flat on the
+              screen.
+              {"\n\n"}
+              Building this helped me get a better feel for how React Native
+              works, and honestly it was a fun way to learn while making
+              something that's actually useful and meaningful to me personally.
+            </Text>
+          </SectionCard>
 
           {/* ── About Me ── */}
           <SectionCard title="About Me">
@@ -97,7 +166,7 @@ export default function AboutMeScreen() {
               passion for creating and exploring digital experiences, which
               started when I was young through game development using Roblox
               Studio.
-              {"\n\n"}I maintain a balanced lifestyle — I enjoy playing
+              {"\n\n"}I maintain a balanced lifestyle, I enjoy playing
               basketball and other sports, while also spending time indoors
               playing online games and exploring new technologies. I am always
               eager to learn, adapt, and grow both technically and personally.
@@ -128,34 +197,69 @@ export default function AboutMeScreen() {
           <SectionCard title="Education">
             <View style={styles.educationRow}>
               <Text style={styles.educationIcon}>🎓</Text>
-              <Text style={styles.educationText}>
-                University of Science and Technology of Southern Philippines
-              </Text>
+              <View>
+                <Text style={styles.educationText}>
+                  University of Science and Technology of Southern Philippines
+                </Text>
+                <Text style={styles.educationSub}>
+                  Bachelor of Science in Information Technology
+                </Text>
+              </View>
             </View>
           </SectionCard>
 
           {/* ── Contact ── */}
           <SectionCard title="Contact">
+            {/* Open Mail Button */}
             <TouchableOpacity
-              onPress={() =>
-                Linking.openURL("mailto:mejor.johnaldrich111@gmail.com")
-              }
+              onPress={() => Linking.openURL(`mailto:${EMAIL}`)}
               style={styles.emailRow}
             >
               <Text style={styles.emailIcon}>✉️</Text>
-              <Text style={styles.emailText}>
-                mejor.johnaldrich111@gmail.com
+              <Text style={styles.emailText}>{EMAIL}</Text>
+            </TouchableOpacity>
+
+            {/* Copy Email Button */}
+            <TouchableOpacity
+              onPress={handleCopyEmail}
+              style={[styles.copyBtn, copied && styles.copyBtnActive]}
+              activeOpacity={0.75}
+            >
+              <Text
+                style={[styles.copyBtnText, copied && styles.copyBtnTextActive]}
+              >
+                {copied ? "✓  Copied to Clipboard!" : "Copy Email Address"}
               </Text>
             </TouchableOpacity>
           </SectionCard>
 
           <View style={styles.footer}>
             <Text style={styles.footerText}>
-              Made with React Native · Expo Go
+              Built with React Native · Expo Go
             </Text>
           </View>
         </Animated.View>
       </ScrollView>
+
+      {/* ── Scroll to Top FAB ── */}
+      <Animated.View
+        style={[
+          styles.fab,
+          {
+            opacity: fabAnim,
+            transform: [{ scale: fabAnim }],
+          },
+        ]}
+        pointerEvents={showFab ? "auto" : "none"}
+      >
+        <TouchableOpacity
+          onPress={scrollToTop}
+          style={styles.fabBtn}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.fabIcon}>↑</Text>
+        </TouchableOpacity>
+      </Animated.View>
     </View>
   );
 }
@@ -249,6 +353,26 @@ const styles = StyleSheet.create({
     fontFamily: "monospace",
     textAlign: "center",
   },
+  badgeRow: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: 12,
+  },
+  badge: {
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: ACCENT,
+    backgroundColor: CHIP_BG,
+  },
+  badgeText: {
+    fontSize: 11,
+    color: ACCENT,
+    letterSpacing: 1.2,
+    textTransform: "uppercase",
+    fontFamily: "monospace",
+  },
 
   // ── Card ──
   card: {
@@ -309,13 +433,20 @@ const styles = StyleSheet.create({
   },
   educationIcon: {
     fontSize: 16,
-    marginTop: 1,
+    marginTop: 2,
   },
   educationText: {
     flex: 1,
     fontSize: 14,
     color: ACCENT,
     lineHeight: 20,
+    fontWeight: "600",
+  },
+  educationSub: {
+    marginTop: 4,
+    fontSize: 12,
+    color: TEXT_SEC,
+    letterSpacing: 0.3,
   },
 
   // ── Email ──
@@ -323,6 +454,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
+    marginBottom: 14,
   },
   emailIcon: {
     fontSize: 16,
@@ -332,6 +464,54 @@ const styles = StyleSheet.create({
     color: ACCENT,
     textDecorationLine: "underline",
     letterSpacing: 0.2,
+  },
+
+  // ── Copy Button ──
+  copyBtn: {
+    borderWidth: 1,
+    borderColor: BORDER,
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    alignItems: "center",
+    backgroundColor: CHIP_BG,
+  },
+  copyBtnActive: {
+    borderColor: ACCENT,
+    backgroundColor: "#1e1e1e",
+  },
+  copyBtnText: {
+    fontSize: 13,
+    color: TEXT_SEC,
+    letterSpacing: 0.5,
+  },
+  copyBtnTextActive: {
+    color: ACCENT,
+  },
+
+  // ── FAB ──
+  fab: {
+    position: "absolute",
+    bottom: 32,
+    right: 24,
+  },
+  fabBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: ACCENT,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 6,
+    elevation: 8,
+  },
+  fabIcon: {
+    fontSize: 20,
+    color: DARK_BG,
+    fontWeight: "700",
   },
 
   // ── Footer ──
